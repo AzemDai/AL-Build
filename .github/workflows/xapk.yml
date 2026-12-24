@@ -12,6 +12,11 @@ on:
           - 'EN'
           - 'JP'
           - 'KR(Broken)'
+      xapk_url:
+        description: '(可选) XAPK 直链下载地址，填写后跳过 apkeep（无需 Google Play 凭据）'
+        required: false
+        type: string
+        default: ''
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,8 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-android
-      
+
       - name: Build APK
+        env:
+          XAPK_SOURCE_URL: ${{ github.event.inputs.xapk_url }}
         run: |
           chmod +x assets/merge_build.sh
           ./assets/merge_build.sh "${{ github.event.inputs.region }}"
@@ -35,8 +42,10 @@ jobs:
           artifacts: "${{ github.event.inputs.region }}-V.${{ env.VERSION }}.7z.*"
           allowUpdates: true
           body: |
-            <details>
-            <summary>📖 中文安装说明</summary>
+            > 台服 TW 版本 `${{ env.VERSION }}`（JMBQ ${{ env.JMBQ_VERSION }}），由 [AzemDai/AL-Build](https://github.com/AzemDai/AL-Build) 自动构建。
+
+            <details open>
+            <summary><b>📖 中文安装说明</b></summary>
 
             1. 在下方 Assets 列表中找到你需要的版本前缀，下载对应所有 `7z.00*` 文件
             2. 选择 `XXX.7z.001` 解压
@@ -46,7 +55,7 @@ jobs:
             </details>
 
             <details>
-            <summary>📖 English Installation Instructions</summary>
+            <summary><b>📖 English Installation Instructions</b></summary>
 
             1. Find your server prefix in the Assets list below, download all `7z.00*` files
             2. Extract `XXX.7z.001` to get the XAPK
@@ -54,3 +63,4 @@ jobs:
 
             > **Note**: The app signature differs from the official version. Third-party login may not work — use QR code or SMS verification instead.
             </details>
+

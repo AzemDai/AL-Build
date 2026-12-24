@@ -9,6 +9,8 @@ KEY_DIR="${SCRIPT_DIR}/key/"
 GAME_SERVER=$1
 APK_URL=$2
 BUILD_TYPE="APK"
+# XAPK 直链下载（可选，优先于 apkeep）
+XAPK_SOURCE_URL="${XAPK_SOURCE_URL:-}"
 
 # 路径变量 — 由 SET_BUILD_PATHS 统一赋值
 APK_FILE=""
@@ -211,9 +213,16 @@ DOWNLOAD_MOD_MENU() {
 # 下载 APK（内部按 BUILD_TYPE 走不同逻辑）
 DOWNLOAD_APK() {
     if [ "${BUILD_TYPE}" = "XAPK" ]; then
-        echo "通过 apkeep 下载 XAPK..."
-        "${DOWNLOAD_DIR}/apkeep" -a "${GAME_BUNDLE_ID}" "${DOWNLOAD_DIR}/" || exit 1
+        if [ -n "${XAPK_SOURCE_URL}" ]; then
+            echo "通过直链下载 XAPK: ${XAPK_SOURCE_URL}"
+            curl -L -o "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}.xapk" "${XAPK_SOURCE_URL}" || { echo "XAPK 下载失败"; exit 1; }
+        else
+            echo "通过 apkeep 下载 XAPK..."
+            "${DOWNLOAD_DIR}/apkeep" -a "${GAME_BUNDLE_ID}" "${DOWNLOAD_DIR}/" || exit 1
+        fi
         unzip -o "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}.xapk" -d "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}" || exit 1
+        # 删除 APKPure 注入的无关文件
+        rm -f "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}/ApkPure.com"
         mv "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}/${GAME_BUNDLE_ID}.apk" "${APK_FILE}"
         rm -f "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}.xapk"
     else
@@ -368,7 +377,9 @@ main() {
     # XAPK 特有前置步骤
     if [ "${BUILD_TYPE}" = "XAPK" ]; then
         SET_BUNDLE_ID
-        DOWNLOAD_APKEEP
+        if [ -z "${XAPK_SOURCE_URL}" ]; then
+            DOWNLOAD_APKEEP
+        fi
     fi
 
     SET_BUILD_PATHS
