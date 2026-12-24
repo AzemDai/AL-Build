@@ -23,6 +23,15 @@ TEMP_DIR="${DOWNLOAD_DIR}/.TEMP_LATEST_ARCH"
 
 # ---- 工具函数 ----
 
+# 带 GITHUB_TOKEN 的 GitHub API 请求（CI 下避免匿名限流）
+GH_API() {
+    if [ -n "${GITHUB_TOKEN}" ]; then
+        curl -s -H "Authorization: Bearer ${GITHUB_TOKEN}" "$1"
+    else
+        curl -s "$1"
+    fi
+}
+
 # 检查参数 & 推断 BUILD_TYPE
 CHECK_PARAM() {
     [ -z "${GAME_SERVER}" ] && { echo "服务器名称不能为空"; exit 1; }
@@ -67,7 +76,7 @@ SET_BUILD_PATHS() {
 DOWNLOAD_APKEEP() {
     local OWNER="EFForg" REPO="apkeep" PLATFORM="x86_64-unknown-linux-gnu"
     echo "下载 apkeep..."
-    local URL=$(curl -s "https://api.github.com/repos/${OWNER}/${REPO}/releases/latest" \
+    local URL=$(GH_API "https://api.github.com/repos/${OWNER}/${REPO}/releases/latest" \
         | jq -r ".assets[] | select(.name | contains(\"${PLATFORM}\")) | .browser_download_url" | head -n 1)
     [ -z "${URL}" ] || [ "${URL}" = "null" ] && { echo "无法获取 apkeep 下载链接"; exit 1; }
     curl -L -o "${DOWNLOAD_DIR}/apkeep" "${URL}" && chmod +x "${DOWNLOAD_DIR}/apkeep" \
@@ -79,7 +88,7 @@ DOWNLOAD_APKEEP() {
 DOWNLOAD_APKTOOL() {
     local OWNER="iBotPeaches" REPO="Apktool" VERSION="2.12.1"
     echo "下载 Apktool..."
-    local URL=$(curl -s "https://api.github.com/repos/${OWNER}/${REPO}/releases/tags/v${VERSION}" \
+    local URL=$(GH_API "https://api.github.com/repos/${OWNER}/${REPO}/releases/tags/v${VERSION}" \
         | jq -r '.assets[] | select(.name | endswith(".jar")) | .browser_download_url' | head -n 1)
     [ -z "${URL}" ] || [ "${URL}" = "null" ] && { echo "无法获取 Apktool 下载链接"; exit 1; }
     curl -L -o "${DOWNLOAD_DIR}/apktool.jar" "${URL}" || { echo "Apktool 下载失败"; exit 1; }
@@ -116,14 +125,14 @@ VALIDATE_MOD_PATCH() {
 
 # 获取 Release 版本列表（按创建时间降序）
 GET_ALL_RELEASES() {
-    curl -s "https://api.github.com/repos/JMBQ01/azurlan/releases" \
+    GH_API "https://api.github.com/repos/JMBQ01/azurlan/releases" \
         | jq -r 'sort_by(.created_at) | reverse | .[].tag_name' 2>/dev/null
 }
 
 # 获取指定版本的下载链接与后缀
 GET_RELEASE_DOWNLOAD_INFO() {
     local TARGET_VERSION=$1
-    local RES=$(curl -s "https://api.github.com/repos/JMBQ01/azurlan/releases/tags/${TARGET_VERSION}")
+    local RES=$(GH_API "https://api.github.com/repos/JMBQ01/azurlan/releases/tags/${TARGET_VERSION}")
     local LINK=$(echo "${RES}" | jq -r '.assets[] | select(.name | contains(".rar")) | .browser_download_url' | head -n 1)
     local SUFFIX="rar"
     if [ -z "${LINK}" ] || [ "${LINK}" = "null" ]; then
@@ -160,7 +169,7 @@ TRY_MOD_VERSION() {
 DOWNLOAD_MOD_MENU() {
     local OWNER="JMBQ01" REPO="azurlan"
     echo "下载 MOD 补丁..."
-    local RES=$(curl -s "https://api.github.com/repos/${OWNER}/${REPO}/releases/latest")
+    local RES=$(GH_API "https://api.github.com/repos/${OWNER}/${REPO}/releases/latest")
     JMBQ_VERSION=$(echo "${RES}" | jq -r '.tag_name')
     local LATEST=$JMBQ_VERSION
 
