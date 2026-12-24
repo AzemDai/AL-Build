@@ -32,6 +32,7 @@ jobs:
           XAPK_SOURCE_URL: ${{ github.event.inputs.xapk_url }}
           GOOGLE_EMAIL: ${{ secrets.GOOGLE_EMAIL }}
           GOOGLE_AAS_TOKEN: ${{ secrets.GOOGLE_AAS_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           chmod +x assets/merge_build.sh
           ./assets/merge_build.sh "${{ github.event.inputs.region }}"
