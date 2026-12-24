@@ -218,7 +218,8 @@ DOWNLOAD_APK() {
             curl -L -o "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}.xapk" "${XAPK_SOURCE_URL}" || { echo "XAPK 下载失败"; exit 1; }
         else
             echo "通过 apkeep 下载 XAPK..."
-            "${DOWNLOAD_DIR}/apkeep" -a "${GAME_BUNDLE_ID}" "${DOWNLOAD_DIR}/" || exit 1
+            [ -z "${GOOGLE_EMAIL}" ] || [ -z "${GOOGLE_AAS_TOKEN}" ] && { echo "未设置 GOOGLE_EMAIL / GOOGLE_AAS_TOKEN"; exit 1; }
+            printf '%s\n%s\n' "${GOOGLE_EMAIL}" "${GOOGLE_AAS_TOKEN}" | "${DOWNLOAD_DIR}/apkeep" -a "${GAME_BUNDLE_ID}" "${DOWNLOAD_DIR}/" || exit 1
         fi
         unzip -o "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}.xapk" -d "${DOWNLOAD_DIR}/${GAME_BUNDLE_ID}" || exit 1
         # 删除 APKPure 注入的无关文件
